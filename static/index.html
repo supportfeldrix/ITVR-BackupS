@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITVR Backups</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar" aria-label="Main">
+    <div class="brand">ITVR Backups<small>Backup management</small></div>
+    <button class="nav-item active" data-page="dashboard">Dashboard</button>
+    <button class="nav-item" data-page="jobs">Backup Jobs</button>
+    <button class="nav-item" data-page="history">History</button>
+    <button class="nav-item admin-only" data-page="users">Users</button>
+    <button class="nav-item admin-only" data-page="settings">Settings</button>
+    <div class="spacer"></div>
+    <div class="userbox">Signed in as <b id="who"></b><br><span id="role"></span><br>
+      <button class="btn sec sm" id="logout" style="margin-top:8px">Sign out</button>
+      <button type="button" class="theme-toggle" data-theme-toggle></button></div>
+  </nav>
+
+  <main class="main">
+    <section class="page active" id="page-dashboard">
+      <h1>Dashboard</h1>
+      <div class="banner" id="cert-banner" role="alert"></div>
+      <div class="cards" id="cards"></div>
+      <h1 style="font-size:16px">Recent runs</h1>
+      <div id="dash-runs"></div>
+    </section>
+
+    <section class="page" id="page-jobs">
+      <h1>Backup Jobs</h1>
+      <div class="toolbar"><div class="grow"></div>
+        <button class="btn admin-only" id="new-job">+ New job</button></div>
+      <div id="jobs-table"></div>
+    </section>
+
+    <section class="page" id="page-history">
+      <h1>History</h1>
+      <div class="toolbar">
+        <select id="hist-filter" style="max-width:260px" aria-label="Filter by job"><option value="">All jobs</option></select>
+      </div>
+      <div id="hist-table"></div>
+    </section>
+
+    <section class="page" id="page-users">
+      <h1>Users</h1>
+      <div class="toolbar"><div class="grow"></div><button class="btn" id="new-user">+ New user</button></div>
+      <div id="users-table"></div>
+    </section>
+    <section class="page" id="page-settings">
+      <h1>Settings</h1>
+      <div class="tabs" role="tablist" aria-label="Settings sections" id="settings-tabs">
+        <button type="button" role="tab" class="tab" id="tab-email" aria-controls="email-form" data-tab="email">Email alerts</button>
+        <button type="button" role="tab" class="tab" id="tab-net" aria-controls="net-form" data-tab="net">Remote access</button>
+        <button type="button" role="tab" class="tab" id="tab-ret" aria-controls="ret-form" data-tab="ret">Retention</button>
+        <button type="button" role="tab" class="tab" id="tab-log" aria-controls="log-card" data-tab="log">Application log</button>
+      </div>
+      <form class="card settings-card" id="email-form" role="tabpanel" aria-labelledby="tab-email" tabindex="0" hidden>
+        <h2>Email alerts</h2>
+        <label class="check"><input type="checkbox" id="e-enabled"> Enable email alerts</label>
+        <div class="row">
+          <div style="flex:2"><label for="e-host">SMTP server</label><input type="text" id="e-host" placeholder="smtp.example.com" autocomplete="off"></div>
+          <div><label for="e-port">Port</label><input type="number" id="e-port" min="1" max="65535" value="587"></div>
+          <div><label for="e-sec">Security</label>
+            <select id="e-sec"><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL/TLS (465)</option><option value="none">None (25)</option></select></div>
+        </div>
+        <div class="row">
+          <div><label for="e-user">Username (optional)</label><input type="text" id="e-user" autocomplete="off"></div>
+          <div><label for="e-pass">Password</label><input type="password" id="e-pass" autocomplete="new-password"><div class="hint" id="e-pass-hint"></div></div>
+        </div>
+        <label for="e-from">From address</label><input type="text" id="e-from" placeholder="backups@example.com" autocomplete="off">
+        <label for="e-to">Send alerts to (comma separated)</label><input type="text" id="e-to" placeholder="it@example.com, manager@example.com" autocomplete="off">
+        <label>Send an email when a backup finishes with status:</label>
+        <label class="check"><input type="checkbox" id="e-failed"> Failed</label>
+        <label class="check"><input type="checkbox" id="e-warning"> Warning (some files could not be copied)</label>
+        <label class="check"><input type="checkbox" id="e-success"> Success</label>
+        <label class="check"><input type="checkbox" id="e-cert"> HTTPS certificate expiring soon (30, 14, 7, 3 and 1 days before, then daily once expired)</label>
+        <div class="hint">The SMTP password is stored in the local database on this machine and is never shown again after saving. Leave it blank to keep the saved one.</div>
+        <div class="err" id="e-err" role="alert"></div>
+        <div class="ok" id="e-ok" role="status"></div>
+        <div class="foot"><button type="button" class="btn sec" id="e-test">Send test email</button><button class="btn" type="submit">Save settings</button></div>
+      </form>
+
+      <form class="card settings-card" id="net-form" role="tabpanel" aria-labelledby="tab-net" tabindex="0" hidden>
+        <h2>Remote access</h2>
+        <div class="hint">By default the app only accepts connections from this computer. Turn on remote access to monitor from other PCs. Remote access always uses HTTPS so passwords are encrypted in transit.</div>
+        <label class="check"><input type="checkbox" id="n-remote"> Allow access from other computers on the network</label>
+        <div class="row">
+          <div><label for="n-port">Port</label><input type="number" id="n-port" min="1024" max="65535" value="5050"></div>
+          <div><label class="check" style="margin-top:36px"><input type="checkbox" id="n-https"> Use HTTPS (always on for remote access)</label></div>
+        </div>
+        <fieldset class="certbox">
+          <legend>HTTPS certificate</legend>
+          <div id="n-cert-status" class="hint"></div>
+          <div class="row">
+            <div><label for="n-cert-file">Certificate (.pem, .crt, .cer)</label>
+              <input type="file" id="n-cert-file" accept=".pem,.crt,.cer"></div>
+            <div><label for="n-key-file">Private key (.pem, .key)</label>
+              <input type="file" id="n-key-file" accept=".pem,.key"></div>
+          </div>
+          <label for="n-key-pass">Key passphrase (only if the key is protected)</label>
+          <input type="password" id="n-key-pass" autocomplete="off" style="max-width:360px">
+          <div class="hint">Upload your company certificate and its private key. If your file is one PEM bundle that already contains the key, choose it as the certificate and leave the key empty. The passphrase is used once to read the key and is never stored. Because the server must start unattended, the key is then saved without a passphrase in this app's data folder, readable only by the account running the app.</div>
+          <div class="err" id="n-cert-err" role="alert"></div>
+          <div class="actions" style="margin-top:12px">
+            <button type="button" class="btn sec" id="n-cert-upload">Upload certificate</button>
+            <button type="button" class="btn sec" id="n-cert-remove" style="display:none">Use self-signed certificate instead</button>
+          </div>
+        </fieldset>
+        <div class="urls" id="n-urls"></div>
+        <div class="notice" id="n-restart" role="status">Saved. Restart ITVR Backups for these changes to take effect.</div>
+        <div class="err" id="n-err" role="alert"></div>
+        <div class="foot"><button class="btn" type="submit">Save remote access settings</button></div>
+      </form>
+
+      <form class="card settings-card" id="ret-form" role="tabpanel" aria-labelledby="tab-ret" tabindex="0" hidden>
+        <h2>Retention</h2>
+        <label for="r-days">Keep run history for (days, 0 = forever)</label>
+        <input type="number" id="r-days" min="0" max="3650" style="max-width:180px">
+        <div class="hint">The 5 most recent runs of every job are always kept. Old file versions are cleaned up per job, using the setting in each job.</div>
+        <div class="err" id="r-err" role="alert"></div>
+        <div class="ok" id="r-ok" role="status"></div>
+        <div class="foot"><button class="btn" type="submit">Save retention</button></div>
+      </form>
+
+      <div class="card settings-card wide" id="log-card" role="tabpanel" aria-labelledby="tab-log" tabindex="0" hidden>
+        <h2>Application log</h2>
+        <div class="hint">Sign-ins, configuration changes, backups, restores and errors. Useful when asking for support.</div>
+        <pre class="log" id="log-view" tabindex="0" aria-label="Application log"></pre>
+        <div class="foot"><button type="button" class="btn sec" id="log-refresh">Refresh</button>
+          <button type="button" class="btn sec" id="log-dl">Download log file</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Job modal -->
+<div class="modal-bg" id="job-modal"><form class="modal" id="job-form">
+  <h2 id="job-title">New backup job</h2>
+  <label for="j-name">Job name</label><input type="text" id="j-name" maxlength="100" required>
+  <label for="j-src">Source folder (absolute path)</label>
+  <div class="pathrow"><input type="text" id="j-src" placeholder="/Users/me/Documents  or  C:\Data" required>
+    <button type="button" class="btn sec" data-browse="j-src">Browse...</button></div>
+  <label for="j-dst">Destination folder (absolute path)</label>
+  <div class="pathrow"><input type="text" id="j-dst" placeholder="/Volumes/Backup/Documents  or  D:\Backups\Data" required>
+    <button type="button" class="btn sec" data-browse="j-dst">Browse...</button></div>
+  <div class="hint">Network folders work too. Windows: type a UNC path such as \\server\share\folder (the account running the app needs access to the share). Mac: connect the share in Finder first, then pick it under /Volumes.</div>
+  <div class="row">
+    <div><label for="j-mode">Mode</label>
+      <select id="j-mode"><option value="copy">Copy (never deletes from backup)</option>
+        <option value="mirror">Mirror (backup matches source exactly)</option></select></div>
+    <div><label for="j-sched">Schedule</label>
+      <select id="j-sched"><option value="manual">Manual only</option>
+        <option value="interval">Every N minutes</option><option value="daily">Daily at time</option></select></div>
+  </div>
+  <div class="row" id="j-sched-opts">
+    <div id="j-int-wrap"><label for="j-int">Interval (minutes)</label><input type="number" id="j-int" min="1" max="10080" value="60"></div>
+    <div id="j-daily-wrap"><label for="j-daily">Time of day</label><input type="time" id="j-daily" value="02:00"></div>
+  </div>
+  <label for="j-ex">Exclude patterns (one per line)</label>
+  <textarea id="j-ex" placeholder="*.tmp&#10;node_modules&#10;.DS_Store"></textarea>
+  <label class="check"><input type="checkbox" id="j-verify"> Verify copies with SHA-256 checksum (slower, safer)</label>
+  <label class="check"><input type="checkbox" id="j-ver"> Keep previous versions of changed/deleted files</label>
+  <div id="j-ret-wrap"><label for="j-ret">Delete old versions after (days, 0 = keep forever)</label>
+    <input type="number" id="j-ret" min="0" max="3650" value="30" style="max-width:180px">
+    <div class="hint">Old versions are only kept when "keep previous versions" is on. Without a limit they use more disk space every run.</div></div>
+  <label class="check"><input type="checkbox" id="j-en" checked> Job enabled</label>
+  <div class="hint">Mirror deletes files from the destination that no longer exist in the source. Turn on "keep previous versions" for a safety net.</div>
+  <div class="err" id="job-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn sec" data-close>Cancel</button><button class="btn" type="submit">Save</button></div>
+</form></div>
+
+<!-- Restore modal -->
+<div class="modal-bg" id="restore-modal"><div class="modal wide">
+  <h2 id="rs-title">Restore</h2>
+  <div class="row">
+    <div><label for="rs-version">Restore from</label><select id="rs-version"></select></div>
+    <div><label for="rs-policy">If a file already exists in the target</label>
+      <select id="rs-policy"><option value="skip">Skip it (keep the existing file)</option>
+        <option value="rename">Keep both (restored copy gets a new name)</option>
+        <option value="overwrite">Overwrite it</option></select></div>
+  </div>
+  <div class="hint" id="rs-vhint"></div>
+  <div class="crumbs"><button type="button" class="btn sec sm" id="rs-up">&#8593; Up</button> <span id="rs-path"></span></div>
+  <div class="err" id="rs-err" role="alert"></div>
+  <div class="filelist" id="rs-list" aria-label="Backup contents"></div>
+  <div class="selbar"><span id="rs-count" role="status"></span>
+    <button type="button" class="btn sec sm" id="rs-all">Select all in this folder</button>
+    <button type="button" class="btn sec sm" id="rs-everything">Select entire backup</button>
+    <button type="button" class="btn sec sm" id="rs-clear">Clear</button></div>
+  <label>Restore to</label>
+  <label class="check"><input type="radio" name="rs-target" value="original" checked> Original location: <span class="hint" id="rs-orig" style="margin:0"></span></label>
+  <label class="check"><input type="radio" name="rs-target" value="custom"> Another folder</label>
+  <div class="pathrow" id="rs-custom-wrap" style="margin-top:6px">
+    <input type="text" id="rs-custom" placeholder="/path/to/restore/into  or  C:\Restore" aria-label="Restore folder">
+    <button type="button" class="btn sec" data-browse="rs-custom">Browse...</button></div>
+  <label class="check"><input type="checkbox" id="rs-verify" checked> Verify restored files with a checksum</label>
+  <div class="err" id="rs-start-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn sec" data-close>Cancel</button>
+    <button type="button" class="btn" id="rs-start">Start restore</button></div>
+</div></div>
+
+<!-- Folder browser modal (placed after job modal so it stacks on top) -->
+<div class="modal-bg" id="browse-modal"><div class="modal">
+  <h2>Select a folder</h2>
+  <div class="shortcuts" id="b-shortcuts"></div>
+  <div class="pathrow"><input type="text" id="b-path" aria-label="Current folder">
+    <button type="button" class="btn sec" id="b-go">Go</button></div>
+  <div class="err" id="b-err" role="alert"></div>
+  <div class="dirlist" id="b-list" role="listbox" aria-label="Folders"></div>
+  <div class="foot"><button type="button" class="btn sec" data-close>Cancel</button>
+    <button type="button" class="btn" id="b-select">Select this folder</button></div>
+</div></div>
+
+<!-- User modal -->
+<div class="modal-bg" id="user-modal"><form class="modal" id="user-form">
+  <h2>New user</h2>
+  <label for="u-name">Username</label><input type="text" id="u-name" required autocomplete="off">
+  <label for="u-pass">Password (min 8 characters)</label><input type="password" id="u-pass" required autocomplete="new-password">
+  <label for="u-role">Role</label>
+  <select id="u-role"><option value="viewer">Viewer (read-only)</option><option value="admin">Admin</option></select>
+  <div class="err" id="user-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn sec" data-close>Cancel</button><button class="btn" type="submit">Create</button></div>
+</form></div>
+
+<!-- Password modal -->
+<div class="modal-bg" id="pw-modal"><form class="modal" id="pw-form">
+  <h2 id="pw-title">Change password</h2>
+  <label for="pw-new">New password (min 8 characters)</label><input type="password" id="pw-new" required autocomplete="new-password">
+  <div class="err" id="pw-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn sec" data-close>Cancel</button><button class="btn" type="submit">Update</button></div>
+</form></div>
+
+<!-- Run detail modal -->
+<div class="modal-bg" id="run-modal"><div class="modal wide">
+  <h2 id="run-title">Run</h2><div id="run-body"></div>
+  <div class="foot"><button type="button" class="btn sec" data-close>Close</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

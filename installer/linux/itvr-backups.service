@@ -1,0 +1,18 @@
+[Unit]
+Description=ITVR Backups
+After=network.target
+
+[Service]
+Type=simple
+User=itvr-backups
+Group=itvr-backups
+Environment=ITVR_DATA_DIR=/var/lib/itvr-backups
+ExecStart=/opt/itvr-backups/itvr-backups
+Restart=on-failure
+StateDirectory=itvr-backups
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

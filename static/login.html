@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITVR Backups - Sign in</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<button type="button" class="theme-toggle login-theme" data-theme-toggle></button>
+<main class="login-wrap">
+  <form class="login-box" id="form" autocomplete="on" hidden>
+    <h1>ITVR Backups</h1>
+    <div class="sub">Sign in to manage and monitor backups</div>
+    <label for="u">Username</label>
+    <input type="text" id="u" name="username" autocomplete="username" required autofocus>
+    <label for="p">Password</label>
+    <input type="password" id="p" name="password" autocomplete="current-password" required>
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn" type="submit" id="go">Sign in</button>
+  </form>
+
+  <form class="login-box" id="setup-form" autocomplete="off" hidden>
+    <h1>Welcome to ITVR Backups</h1>
+    <div class="sub">First-time setup: create the administrator account</div>
+    <label for="s-user">Administrator username</label>
+    <input type="text" id="s-user" autocomplete="username" required maxlength="64">
+    <label for="s-pass">Password (at least 8 characters)</label>
+    <input type="password" id="s-pass" autocomplete="new-password" required minlength="8" maxlength="128">
+    <label for="s-pass2">Confirm password</label>
+    <input type="password" id="s-pass2" autocomplete="new-password" required minlength="8" maxlength="128">
+    <div class="err" id="s-err" role="alert"></div>
+    <button class="btn" type="submit" id="s-go">Create administrator</button>
+  </form>
+</main>
+<script src="/static/login.js"></script>
+</body>
+</html>
