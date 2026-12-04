@@ -49,7 +49,7 @@ TLS_DIR = os.path.join(DATA_DIR, "tls")
 STORE = SecretStore(os.path.join(DATA_DIR, "store.key"))  # encrypts secrets (SMTP password) at rest
 NET_RUNNING = {"host": "127.0.0.1", "port": 5050, "https": False, "note": ""}
 ROLES = {"admin", "viewer"}
-APP_VERSION = "0.9.0"
+APP_VERSION = "0.9.1"
 
 LOG_DIR = os.path.join(DATA_DIR, "logs")
 LOG_PATH = os.path.join(LOG_DIR, "itvr.log")
