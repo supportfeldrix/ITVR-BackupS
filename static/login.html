@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ITVR Backups - Sign in</title>
 <script src="/static/theme.js"></script>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <button type="button" class="theme-toggle login-theme" data-theme-toggle></button>
 <main class="login-wrap">
   <form class="login-box" id="form" autocomplete="on" hidden>
+    <img class="login-logo" src="/static/logo.svg" alt="" width="56" height="56">
     <h1>ITVR Backups</h1>
     <div class="sub">Sign in to manage and monitor backups</div>
     <label for="u">Username</label>
@@ -22,6 +24,7 @@
   </form>
 
   <form class="login-box" id="setup-form" autocomplete="off" hidden>
+    <img class="login-logo" src="/static/logo.svg" alt="" width="56" height="56">
     <h1>Welcome to ITVR Backups</h1>
     <div class="sub">First-time setup: create the administrator account</div>
     <label for="s-user">Administrator username</label>
