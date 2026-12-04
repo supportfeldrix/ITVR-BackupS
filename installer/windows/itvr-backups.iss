@@ -1,7 +1,6 @@
 ; Inno Setup script. Compile with: iscc installer\windows\itvr-backups.iss
 ; Per-user install, so the data folder next to the exe stays writable without admin rights.
-#define AppVer GetEnv("ITVR_VERSION")
-#if AppVer == ""
+#ifndef AppVer
   #define AppVer "0.0.0"
 #endif
 
